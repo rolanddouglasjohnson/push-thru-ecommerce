@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -6,8 +7,6 @@ import {
 } from 'lucide-react'
 import { whatsappLink } from '../data'
 import { supabase } from '../supabase'
-
-const EXCHANGE_RATE = 185
 
 const styles = `
 .home-page{background:#f5f5f2;color:#171717;overflow:hidden}.home-page *{box-sizing:border-box}.home-page a{text-decoration:none}
@@ -27,6 +26,10 @@ const styles = `
 `
 
 export default function Home({ cart }) {
+  const exchangeRate = Number(cart.exchangeRate) > 0
+    ? Number(cart.exchangeRate)
+    : 185
+
   const [products, setProducts] = useState([])
   const [loadingProducts, setLoadingProducts] = useState(true)
   const [productError, setProductError] = useState('')
@@ -60,7 +63,7 @@ export default function Home({ cart }) {
     const usd = formatPrice(amount)
     const lrd = `L$${new Intl.NumberFormat('en-US', {
       maximumFractionDigits: 2
-    }).format(amount * EXCHANGE_RATE)}`
+    }).format(amount * exchangeRate)}`
     if (cart.currency === 'USD') return usd
     if (cart.currency === 'LRD') return lrd
     return `${usd} / ${lrd}`

@@ -34,6 +34,10 @@ export default function Admin() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [section, setSection] = useState('dashboard')
+  const [exchangeRate, setExchangeRate] = useState('185')
+  const [exchangeRateInput, setExchangeRateInput] = useState('185')
+  const [savingExchangeRate, setSavingExchangeRate] = useState(false)
+  const [exchangeRateMessage, setExchangeRateMessage] = useState('')
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [orders, setOrders] = useState([])
@@ -124,6 +128,7 @@ export default function Admin() {
       setAuthorized(true)
       setError('')
       await loadDashboard()
+      await loadExchangeRate()
     }
 
     setChecking(false)
@@ -190,6 +195,56 @@ export default function Admin() {
     }
 
     await verifyAdmin(data.session)
+  }
+
+  const loadExchangeRate = async () => {
+    const { data, error } = await supabase
+      .from('store_settings')
+      .select('usd_to_lrd')
+      .eq('id', 'default')
+      .single()
+
+    if (error) {
+      setExchangeRateMessage(`Could not load exchange rate: ${error.message}`)
+      return
+    }
+
+    const rate = Number(data.usd_to_lrd)
+    setExchangeRate(String(rate))
+    setExchangeRateInput(String(rate))
+    setExchangeRateMessage('')
+  }
+
+  const saveExchangeRate = async (event) => {
+    event.preventDefault()
+    setExchangeRateMessage('')
+
+    const rate = Number(exchangeRateInput)
+
+    if (!Number.isFinite(rate) || rate <= 0) {
+      setExchangeRateMessage('Enter a valid rate greater than zero.')
+      return
+    }
+
+    setSavingExchangeRate(true)
+
+    const { error } = await supabase
+      .from('store_settings')
+      .update({
+        usd_to_lrd: rate,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', 'default')
+
+    if (error) {
+      setExchangeRateMessage(`Could not save rate: ${error.message}`)
+    } else {
+      setExchangeRate(String(rate))
+      setExchangeRateInput(String(rate))
+      setExchangeRateMessage('Exchange rate updated successfully.')
+    }
+
+    setSavingExchangeRate(false)
   }
 
   const logout = async () => {
@@ -761,6 +816,16 @@ export default function Admin() {
           <ShoppingCart size={18} /> Orders
         </button>
 
+        <button
+          className={section === 'exchange-rate' ? 'active' : ''}
+          onClick={() => {
+            setSection('exchange-rate')
+            loadExchangeRate()
+          }}
+        >
+          <span style={{ fontSize: '18px', fontWeight: 700, lineHeight: 1 }}>$</span> Exchange Rate
+        </button>
+
         <div className="admin-sidebar-bottom">
           <a href="/">View storefront ↗</a>
           <button onClick={logout}><LogOut size={18} /> Sign out</button>
@@ -773,7 +838,8 @@ export default function Admin() {
             <span className="admin-eyebrow">PUSH-THRU MANAGEMENT</span>
             <h1>
               {section === 'dashboard' ? 'Overview' :
-                section === 'products' ? 'Products' : 'Orders'}
+                section === 'products' ? 'Products' :
+                section === 'orders' ? 'Orders' : 'Exchange Rate'}
             </h1>
           </div>
           <span className="admin-user">{session.user.email}</span>
@@ -874,6 +940,67 @@ export default function Admin() {
                 </table>
               </div>
             }
+          </section>
+        )}
+
+        {section === 'exchange-rate' && (
+          <section className="admin-panel">
+            <div className="admin-panel-heading">
+              <div>
+                <h2>USD to LRD exchange rate</h2>
+                <p>Set the Liberian dollar value used for currency conversion in the store</p>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '22px' }}>
+              <span style={{ display: 'block', color: 'var(--text-muted, #777)', fontSize: '13px', marginBottom: '6px' }}>
+                Current exchange rate
+              </span>
+              <strong style={{ fontSize: '28px' }}>
+                1 USD = LRD {Number(exchangeRate).toLocaleString('en-US', {
+                  maximumFractionDigits: 4
+                })}
+              </strong>
+            </div>
+
+            <form onSubmit={saveExchangeRate} style={{ maxWidth: '460px' }}>
+              <label htmlFor="usd-to-lrd-rate">New rate (LRD for 1 USD)</label>
+              <input
+                id="usd-to-lrd-rate"
+                type="number"
+                min="0.0001"
+                step="0.0001"
+                value={exchangeRateInput}
+                onChange={event => setExchangeRateInput(event.target.value)}
+                required
+              />
+
+              <p style={{ color: 'var(--text-muted, #777)', fontSize: '13px', lineHeight: 1.6, margin: '8px 0 18px' }}>
+                Example: enter 185 to set US$1 = L$185. The new rate is saved for the store.
+              </p>
+
+              {exchangeRateMessage && (
+                <div className={exchangeRateMessage.includes('successfully') ? 'admin-success' : 'admin-error'}>
+                  {exchangeRateMessage}
+                </div>
+              )}
+
+              <div className="admin-form-actions">
+                <button
+                  type="button"
+                  className="admin-secondary"
+                  onClick={() => {
+                    setExchangeRateInput(exchangeRate)
+                    setExchangeRateMessage('')
+                  }}
+                >
+                  Reset
+                </button>
+                <button className="admin-primary" disabled={savingExchangeRate}>
+                  {savingExchangeRate ? 'Saving rate...' : 'Save exchange rate'}
+                </button>
+              </div>
+            </form>
           </section>
         )}
 

@@ -61,7 +61,7 @@ const PRODUCTS = [
   }
 ]
 
-const EXCHANGE_RATE = 185
+const DEFAULT_EXCHANGE_RATE = 185
 
 // ========================================
 // CART CONTEXT
@@ -71,9 +71,9 @@ const CartContext = createContext(null)
 
 const useCart = () => useContext(CartContext)
 
-const money = (amount, currency) =>
+const money = (amount, currency, exchangeRate = DEFAULT_EXCHANGE_RATE) =>
   currency === 'LRD'
-    ? `L$${(amount * EXCHANGE_RATE).toLocaleString('en-US', {
+    ? `L$${(amount * exchangeRate).toLocaleString('en-US', {
         maximumFractionDigits: 2
       })}`
     : `$${amount.toFixed(2)}`
@@ -83,20 +83,20 @@ const money = (amount, currency) =>
 // ========================================
 
 function Price({ amount }) {
-  const { currency } = useCart()
+  const { currency, exchangeRate } = useCart()
 
   if (currency === 'USD') {
     return <strong>{money(amount, 'USD')}</strong>
   }
 
   if (currency === 'LRD') {
-    return <strong>{money(amount, 'LRD')}</strong>
+    return <strong>{money(amount, 'LRD', exchangeRate)}</strong>
   }
 
   return (
     <span className="dual-price">
       <strong>{money(amount, 'USD')}</strong>
-      <small>{money(amount, 'LRD')}</small>
+      <small>{money(amount, 'LRD', exchangeRate)}</small>
     </span>
   )
 }
@@ -292,7 +292,8 @@ function InlineQuantity({ product }) {
     items,
     add,
     change,
-    currency
+    currency,
+    exchangeRate
   } = useCart()
 
   const entry = items.find(
@@ -349,11 +350,12 @@ function InlineQuantity({ product }) {
         Item total:{' '}
         {money(
           product.priceUSD * quantity,
-          currency === 'LRD' ? 'LRD' : 'USD'
+          currency === 'LRD' ? 'LRD' : 'USD',
+          exchangeRate
         )}
 
         {currency === 'Both'
-          ? ` / ${money(product.priceUSD * quantity, 'LRD')}`
+          ? ` / ${money(product.priceUSD * quantity, 'LRD', exchangeRate)}`
           : ''}
       </small>
     </div>
@@ -850,6 +852,7 @@ function Checkout() {
     subtotal,
     clear,
     currency,
+    exchangeRate,
     refreshStock
   } = useCart()
 
@@ -902,7 +905,7 @@ function Checkout() {
             quantity: item.quantity
           })),
           p_currency: String(currency || 'Both').toLowerCase(),
-          p_exchange_rate: EXCHANGE_RATE
+          p_exchange_rate: exchangeRate
         }
       )
 
@@ -925,10 +928,10 @@ Address: ${form.address}
 
 Items:
 ${items.map(item =>
-  `${item.product.name} x ${item.quantity} — $${(item.product.priceUSD * item.quantity).toFixed(2)} / L$${(item.product.priceUSD * item.quantity * EXCHANGE_RATE).toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+  `${item.product.name} x ${item.quantity} — $${(item.product.priceUSD * item.quantity).toFixed(2)} / L$${(item.product.priceUSD * item.quantity * exchangeRate).toLocaleString('en-US', { maximumFractionDigits: 2 })}`
 ).join('\n')}
 
-Subtotal: $${subtotal.toFixed(2)} / L$${(subtotal * EXCHANGE_RATE).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+Subtotal: $${subtotal.toFixed(2)} / L$${(subtotal * exchangeRate).toLocaleString('en-US', { maximumFractionDigits: 2 })}
 
 Notes: ${form.notes || 'None'}
 
@@ -943,9 +946,9 @@ Please confirm availability, LRD equivalent and delivery.`
           unitPriceUSD: item.product.priceUSD
         })),
         subtotalUSD: subtotal,
-        subtotalLRD: Number((subtotal * EXCHANGE_RATE).toFixed(2)),
+        subtotalLRD: Number((subtotal * exchangeRate).toFixed(2)),
         currencyDisplay: String(currency || 'Both').toLowerCase(),
-        exchangeRateUsed: EXCHANGE_RATE,
+        exchangeRateUsed: exchangeRate,
         createdAt: new Date().toISOString(),
         status: 'pending'
       }
@@ -1314,6 +1317,26 @@ export default function App() {
     return localStorage.getItem('pushthru-currency') || 'Both'
   })
 
+  const [exchangeRate, setExchangeRate] = useState(DEFAULT_EXCHANGE_RATE)
+
+  const refreshExchangeRate = async () => {
+    const { data, error } = await supabase
+      .from('store_settings')
+      .select('usd_to_lrd')
+      .eq('id', 'default')
+      .single()
+
+    if (error) {
+      console.error('Could not load the current exchange rate:', error)
+      return
+    }
+
+    const rate = Number(data?.usd_to_lrd)
+    if (Number.isFinite(rate) && rate > 0) {
+      setExchangeRate(rate)
+    }
+  }
+
   const refreshStock = async () => {
     const { data, error } = await supabase
       .from('products')
@@ -1354,6 +1377,20 @@ export default function App() {
     refreshStock()
     const stockTimer = window.setInterval(refreshStock, 30000)
     return () => window.clearInterval(stockTimer)
+  }, [])
+
+  useEffect(() => {
+    refreshExchangeRate()
+    const rateTimer = window.setInterval(refreshExchangeRate, 60000)
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refreshExchangeRate()
+    }
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+
+    return () => {
+      window.clearInterval(rateTimer)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
   }, [])
 
   useEffect(() => {
@@ -1451,12 +1488,16 @@ export default function App() {
     subtotal,
     currency,
     setCurrency,
+    exchangeRate,
+    refreshExchangeRate,
     refreshStock
   }), [
     items,
     count,
     subtotal,
     currency,
+    exchangeRate,
+    refreshExchangeRate,
     refreshStock
   ])
 
