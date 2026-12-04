@@ -1,0 +1,12 @@
+import { Factory, Target, Eye, Flag, Layers3, PackageCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+
+export default function About() {
+  return <>
+    <section className="page-hero"><span className="eyebrow"><i /> ABOUT PUSH-THRU</span><h1>WE MAKE.<br /><em>WE BUILD. WE PUSH THRU.</em></h1><p>A Liberian-owned manufacturing company focused on creating finished products through our own production process.</p></section>
+    <section className="about-story page-wrap"><div><span className="eyebrow dark-eyebrow">WHO WE ARE</span><h2>Manufacturing with a<br />Liberian identity.</h2></div><div><p className="large-copy">PUSH-THRU is a Liberian-owned manufacturing company. We work from raw materials through production to finished products.</p><p>Our identity is rooted in making products ourselves. We are not a product-customisation or rebranding service. Our focus is manufacturing and contributing to locally made products in Liberia.</p></div></section>
+    <section className="about-values"><article><div><Target /></div><span>OUR MISSION</span><h3>Make locally.</h3><p>To manufacture practical products in Liberia, taking materials through production to finished goods.</p></article><article><div><Eye /></div><span>OUR VISION</span><h3>Build local capability.</h3><p>To contribute to the growth and visibility of manufacturing in Liberia.</p></article><article><div><Flag /></div><span>OUR IDENTITY</span><h3>Proudly Liberian.</h3><p>To represent local production with a modern, professional and purposeful brand.</p></article></section>
+    <section className="about-process page-wrap"><div className="section-heading"><span className="eyebrow dark-eyebrow">OUR MANUFACTURING APPROACH</span><h2>Every stage matters.</h2><p>Our manufacturing approach moves through three connected stages.</p></div><div className="about-steps"><div><Layers3 /><b>01</b><h3>Source materials</h3><p>Begin with the raw materials needed for production.</p></div><div><Factory /><b>02</b><h3>Produce</h3><p>Transform materials through our manufacturing process.</p></div><div><PackageCheck /><b>03</b><h3>Finish</h3><p>Prepare finished goods for everyday use.</p></div></div></section>
+    <section className="about-bottom"><h2>Made in Liberia.<br /><em>From the ground up.</em></h2><p>Discover our current product or contact PUSH-THRU to learn more.</p><div><Link className="button button-light" to="/shop">Our product</Link><Link className="button button-outline" to="/contact">Contact us</Link></div></section>
+  </>
+}
