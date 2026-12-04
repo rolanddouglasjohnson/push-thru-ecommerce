@@ -170,6 +170,46 @@
   min-height: 46px;
 }
 
+.admin-forgot-link,
+.admin-text-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #555;
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.admin-forgot-link {
+  margin-top: 15px;
+  color: var(--admin-red);
+  font-weight: 700;
+}
+
+.admin-text-button {
+  margin-top: 20px;
+}
+
+.admin-forgot-link:hover,
+.admin-text-button:hover {
+  text-decoration: underline;
+}
+
+.admin-success {
+  padding: 12px 14px;
+  margin: 15px 0;
+  color: #17633b;
+  background: #effaf3;
+  border: 1px solid #ccebd7;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .admin-back-link {
   display: block;
   margin-top: 22px;

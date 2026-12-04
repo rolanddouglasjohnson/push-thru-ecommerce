@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase } from '../supabase'
 import {
   LayoutDashboard,
@@ -18,7 +19,15 @@ import {
 import './admin.css'
 
 export default function Admin() {
+  const location = useLocation()
   const [session, setSession] = useState(null)
+  const [authView, setAuthView] = useState(
+    new URLSearchParams(location.search).get('view') === 'reset-password' ? 'reset' : 'login'
+  )
+  const [resetEmailSent, setResetEmailSent] = useState(false)
+  const [resetSuccess, setResetSuccess] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [authorized, setAuthorized] = useState(false)
   const [checking, setChecking] = useState(true)
   const [email, setEmail] = useState('')
@@ -69,16 +78,24 @@ export default function Admin() {
     checkUser()
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      async (_event, newSession) => {
+      async (event, newSession) => {
         if (!mounted) return
 
         setSession(newSession)
+
+        if (event === 'PASSWORD_RECOVERY') {
+          setAuthView('reset')
+          setError('')
+          setChecking(false)
+          return
+        }
 
         if (newSession) {
           await verifyAdmin(newSession)
         } else {
           setAuthorized(false)
           setChecking(false)
+          if (event === 'SIGNED_OUT') setAuthView('login')
         }
       }
     )
@@ -180,6 +197,63 @@ export default function Admin() {
     setSession(null)
     setAuthorized(false)
     setPassword('')
+  }
+
+  const sendPasswordReset = async (event) => {
+    event.preventDefault()
+    setError('')
+    setResetEmailSent(false)
+    setChecking(true)
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/admin?view=reset-password`
+    })
+
+    if (error) {
+      setError(error.message)
+    } else {
+      // Use the same confirmation for all addresses to avoid revealing which
+      // email addresses have registered accounts.
+      setResetEmailSent(true)
+    }
+
+    setChecking(false)
+  }
+
+  const updateAdminPassword = async (event) => {
+    event.preventDefault()
+    setError('')
+
+    if (newPassword.length < 8) {
+      setError('Your new password must contain at least 8 characters.')
+      return
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setError('The passwords do not match. Please check both fields.')
+      return
+    }
+
+    setChecking(true)
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+
+    if (error) {
+      setError(error.message)
+      setChecking(false)
+      return
+    }
+
+    // End the recovery session so the administrator signs in with the new password.
+    await supabase.auth.signOut()
+    setSession(null)
+    setAuthorized(false)
+    setPassword('')
+    setNewPassword('')
+    setConfirmNewPassword('')
+    setAuthView('login')
+    setResetSuccess(true)
+    setChecking(false)
+    window.history.replaceState({}, '', '/admin')
   }
 
   const openNewProduct = () => {
@@ -507,7 +581,107 @@ export default function Admin() {
     return <div className="admin-loading">Checking administrator access...</div>
   }
 
-  if (!session || !authorized) {
+  if (!session || !authorized || authView === 'reset') {
+    if (authView === 'reset') {
+      return (
+        <div className="admin-login-page">
+          <form className="admin-login-card" onSubmit={updateAdminPassword}>
+            <img src="/push-thru-logo.png" alt="PUSH-THRU" />
+            <span className="admin-eyebrow">ACCOUNT RECOVERY</span>
+            <h1>Reset Password</h1>
+            <p>Choose a new password for your PUSH-THRU administrator account.</p>
+
+            {!session ? (
+              <>
+                <div className="admin-error">
+                  This recovery link is invalid or has expired. Request a new password-reset email to continue.
+                </div>
+                <button type="button" className="admin-primary" onClick={() => {
+                  setAuthView('forgot')
+                  setError('')
+                  window.history.replaceState({}, '', '/admin')
+                }}>
+                  Request a new reset link
+                </button>
+              </>
+            ) : (
+              <>
+                <label>New password</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                />
+
+                <label>Confirm new password</label>
+                <input
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={e => setConfirmNewPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="Enter the new password again"
+                />
+
+                {error && <div className="admin-error">{error}</div>}
+
+                <button className="admin-primary" disabled={checking}>
+                  {checking ? 'Updating password...' : 'Save new password'}
+                </button>
+              </>
+            )}
+            <a href="/" className="admin-back-link">← Back to store</a>
+          </form>
+        </div>
+      )
+    }
+
+    if (authView === 'forgot') {
+      return (
+        <div className="admin-login-page">
+          <form className="admin-login-card" onSubmit={sendPasswordReset}>
+            <img src="/push-thru-logo.png" alt="PUSH-THRU" />
+            <span className="admin-eyebrow">ACCOUNT RECOVERY</span>
+            <h1>Forgot Password?</h1>
+            <p>Enter the email address associated with your administrator account. We will send you a secure password-reset link.</p>
+
+            <label>Email address</label>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+              placeholder="admin@example.com"
+            />
+
+            {error && <div className="admin-error">{error}</div>}
+            {resetEmailSent && (
+              <div className="admin-success">
+                If an account exists for that email address, a password-reset link has been sent. Check your inbox and spam folder.
+              </div>
+            )}
+
+            <button className="admin-primary" disabled={checking}>
+              {checking ? 'Sending email...' : 'Send reset link'}
+            </button>
+            <button type="button" className="admin-text-button" onClick={() => {
+              setAuthView('login')
+              setError('')
+              setResetEmailSent(false)
+            }}>
+              ← Back to sign in
+            </button>
+          </form>
+        </div>
+      )
+    }
+
     return (
       <div className="admin-login-page">
         <form className="admin-login-card" onSubmit={login}>
@@ -534,10 +708,23 @@ export default function Admin() {
             autoComplete="current-password"
           />
 
+          {resetSuccess && (
+            <div className="admin-success">
+              Your password has been updated successfully. Sign in using your new password.
+            </div>
+          )}
           {error && <div className="admin-error">{error}</div>}
 
           <button className="admin-primary" disabled={checking}>
             {checking ? 'Signing in...' : 'Sign in'}
+          </button>
+
+          <button type="button" className="admin-forgot-link" onClick={() => {
+            setAuthView('forgot')
+            setError('')
+            setResetEmailSent(false)
+          }}>
+            Forgot password?
           </button>
 
           <a href="/" className="admin-back-link">← Back to store</a>
