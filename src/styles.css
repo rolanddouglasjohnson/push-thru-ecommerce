@@ -119,6 +119,22 @@ button { font: inherit; }
   white-space: nowrap;
 }
 
+/* Add this block after the existing .footer-wa rule in src/styles.css */
+.footer-social { display: flex; flex-direction: column; gap: 13px; }
+.footer-social h3 { margin-bottom: 9px; }
+.footer-social a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #aaa;
+  font-size: 12px;
+  transition: color .2s ease;
+}
+.footer-social a:hover { color: #fff; }
+.footer-social a svg:last-child { margin-left: auto; }
+.footer-social a svg { flex-shrink: 0; }
+
+
 .header-cta:hover,
 .footer-wa:hover {
   background: var(--red);
