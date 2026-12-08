@@ -639,8 +639,8 @@ button { font: inherit; }
   max-width: 1160px;
   margin: auto;
   display: grid;
-  grid-template-columns: 1.4fr .7fr 1fr;
-  gap: 65px;
+  grid-template-columns: 1.4fr .7fr 1fr .9fr;
+  gap: 40px;
   padding-bottom: 50px;
 }
 
@@ -1369,7 +1369,10 @@ button { font: inherit; }
   .hero { gap: 28px; padding-top: 65px; padding-bottom: 65px; }
   .hero h1 { letter-spacing: -2.5px; }
 
-  .footer-grid { gap: 30px; }
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 35px;
+  }
   .about-story,
   .catalogue,
   .contact-content { gap: 40px; }

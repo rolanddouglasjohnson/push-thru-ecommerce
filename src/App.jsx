@@ -23,6 +23,8 @@ import {
   Check,
   ChevronDown,
   Factory,
+  Facebook,
+  Instagram,
   Menu,
   Minus,
   Package,
@@ -266,6 +268,43 @@ function Footer() {
           >
             Chat on WhatsApp
             <ArrowUpRight size={15} />
+          </a>
+        </div>
+
+        <div className="footer-social">
+          <h3>FOLLOW US</h3>
+
+          <a
+            href="https://www.facebook.com/share/1Jy2p8SWXQ/?mibextid=wwXIfr"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="PUSH-THRU on Facebook"
+          >
+            <Facebook size={18} />
+            <span>Facebook</span>
+            <ArrowUpRight size={14} />
+          </a>
+
+          <a
+            href="https://www.instagram.com/pushthru231?hvrq=bGNjdXV0ZzNldm8z&utm_source=qr"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="PUSH-THRU Instagram account"
+          >
+            <Instagram size={18} />
+            <span>@pushthru231</span>
+            <ArrowUpRight size={14} />
+          </a>
+
+          <a
+            href="https://www.instagram.com/mahacardellattrissi?knvt=MXU2Zmp4NmMzemRkbg%3D%3D&utm_source=qr"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram profile mahacardellattrissi"
+          >
+            <Instagram size={18} />
+            <span>@mahacardellattrissi</span>
+            <ArrowUpRight size={14} />
           </a>
         </div>
 
